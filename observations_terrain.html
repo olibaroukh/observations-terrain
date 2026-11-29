@@ -200,7 +200,7 @@ var STORE_TOKEN='OC-bilan-store-2026';
 var MAGASINS_CSV_URL='https://zimbra-relay.oli-baroukh.workers.dev/referentiel/magasins.csv';
 var MAGASINS_CACHE_KEY='obs_magasins_cache';
 var AR_FILTER_KEY='obs_current_ar';
-var APP_VERSION='2026.11.07-1';//a bumper avec SW_VERSION (sw.js) ET version.json a chaque deploiement
+var APP_VERSION='2026.11.29-1';//a bumper avec SW_VERSION (sw.js) ET version.json a chaque deploiement
 
 var VERSION_CHECK_INTERVAL_MS=3*60*1000;
 
@@ -366,6 +366,10 @@ function loadMagasins(){
       try{ magasins=JSON.parse(localStorage.getItem(MAGASINS_CACHE_KEY)||'[]'); }catch(e){}
     }
     if(!magasins.length){ magasins=DEFAULT_MAGASINS.slice(); }
+    // 29/11/2026 : seuls les magasins du périmètre de la personne connectée (AR, franchisé, directeur…) ; Olivier : tout
+    return fetch('https://zimbra-relay.oli-baroukh.workers.dev/mon-perimetre',{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; }).catch(function(){ return null; });
+  }).then(function(p){
+    if(p&&p.ok&&!p.tout&&Array.isArray(p.codes)){ var vus={}; p.codes.forEach(function(c){ vus[String(c)]=1; }); magasins=magasins.filter(function(m){ return vus[String(m.code)]; }); }
     populateARSelect();
   });
 }
