@@ -200,7 +200,7 @@ var STORE_TOKEN='OC-bilan-store-2026';
 var MAGASINS_CSV_URL='https://zimbra-relay.oli-baroukh.workers.dev/referentiel/magasins.csv';
 var MAGASINS_CACHE_KEY='obs_magasins_cache';
 var AR_FILTER_KEY='obs_current_ar';
-var APP_VERSION='2026.11.29-1';//a bumper avec SW_VERSION (sw.js) ET version.json a chaque deploiement
+var APP_VERSION='2026.11.29-2';//a bumper avec SW_VERSION (sw.js) ET version.json a chaque deploiement
 
 var VERSION_CHECK_INTERVAL_MS=3*60*1000;
 
@@ -369,6 +369,7 @@ function loadMagasins(){
     // 29/11/2026 : seuls les magasins du périmètre de la personne connectée (AR, franchisé, directeur…) ; Olivier : tout
     return fetch('https://zimbra-relay.oli-baroukh.workers.dev/mon-perimetre',{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; }).catch(function(){ return null; });
   }).then(function(p){
+    PERIM_LIMITE=!!(p&&p.ok&&!p.tout);
     if(p&&p.ok&&!p.tout&&Array.isArray(p.codes)){ var vus={}; p.codes.forEach(function(c){ vus[String(c)]=1; }); magasins=magasins.filter(function(m){ return vus[String(m.code)]; }); }
     populateARSelect();
   });
@@ -388,9 +389,10 @@ function getARList(){
   return ars;
 }
 
+var PERIM_LIMITE=false;
 function populateARSelect(){
   var sel=document.getElementById('sel-ar');
-  var h='<option value="">Animateur...</option><option value="__ALL__">Tout le reseau</option>';
+  var h='<option value="">Animateur...</option><option value="__ALL__">'+(PERIM_LIMITE?'Tous mes magasins':'Tout le reseau')+'</option>';
   getARList().forEach(function(ar){ h+='<option value="'+ar.replace(/"/g,'&quot;')+'">'+ar+'</option>'; });
   sel.innerHTML=h;
   var saved='';
@@ -399,6 +401,12 @@ function populateARSelect(){
     sel.value=saved;
     currentAR=saved;
   }
+  // 29/11/2026 : un seul animateur dans le périmètre → choisi d'office et sélecteur masqué (réapparaît pendant un
+  // remplacement ou pour un périmètre couvrant plusieurs animateurs)
+  var seul=PERIM_LIMITE && getARList().length===1;
+  if(seul){ sel.value=getARList()[0]; currentAR=sel.value; }
+  sel.style.display=seul?'none':'';
+  var lab=sel.previousElementSibling; if(lab && /label|span/i.test(lab.tagName) && lab.textContent.length<40) lab.style.display=seul?'none':'';
   fillMagSel();
 }
 
